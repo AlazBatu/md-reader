@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="auto" data-font="sans">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MDReader</title>
+<style>
+  :root {
+    --bg: #fcfcfa;
+    --bg-elevated: #f3f2ec;
+    --bg-topbar: rgba(252, 252, 250, 0.86);
+    --bg-code: #f4f3ee;
+    --bg-code-inline: rgba(28, 28, 30, 0.06);
+    --text: #1c1c1e;
+    --text-heading: #111113;
+    --text-muted: #6e6e73;
+    --border: rgba(28, 28, 30, 0.10);
+    --border-strong: rgba(28, 28, 30, 0.18);
+    --accent: #b84a2d;
+    --accent-soft: rgba(184, 74, 45, 0.12);
+    --quote-bar: #d4cbc0;
+    --mark-bg: rgba(245, 200, 75, 0.45);
+    --mark-active: rgba(235, 130, 50, 0.72);
+    --shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+
+    /* Syntax highlighting (Light) */
+    --hl-comment: #7c7c82;
+    --hl-keyword: #9e3223;
+    --hl-string: #2c6e49;
+    --hl-number: #1d5b8c;
+    --hl-func: #5e3c8d;
+    --hl-type: #9a5b13;
+    --hl-attr: #1d5b8c;
+
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+    --font-serif: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, monospace;
+    --font-body: var(--font-sans);
+    --font-size: 17px;
+    --content-width: 720px;
+    --toc-width: 248px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html[data-theme="auto"] {
+      --bg: #171719;
+      --bg-elevated: #202024;
+      --bg-topbar: rgba(23, 23, 25, 0.86);
+      --bg-code: #1f1f23;
+      --bg-code-inline: rgba(255, 255, 255, 0.085);
+      --text: #e2e0da;
+      --text-heading: #f5f4f0;
+      --text-muted: #8e8e96;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --accent: #e07858;
+      --accent-soft: rgba(224, 120, 88, 0.16);
+      --quote-bar: #3d3d44;
+      --mark-bg: rgba(240, 195, 70, 0.30);
+      --mark-active: rgba(235, 130, 50, 0.65);
+      --shadow: 0 12px 34px rgba(0, 0, 0, 0.42);
+
+      --hl-comment: #7d7d88;
+      --hl-keyword: #f08a73;
+      --hl-string: #88c999;
+      --hl-number: #79b8ff;
+      --hl-func: #c79bf0;
+      --hl-type: #e6ba75;
+      --hl-attr: #79b8ff;
+    }
+  }
+
+  html[data-theme="dark"] {
+    --bg: #171719;
+    --bg-elevated: #202024;
+    --bg-topbar: rgba(23, 23, 25, 0.86);
+    --bg-code: #1f1f23;
+    --bg-code-inline: rgba(255, 255, 255, 0.085);
+    --text: #e2e0da;
+    --text-heading: #f5f4f0;
+    --text-muted: #8e8e96;
+    --border: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --accent: #e07858;
+    --accent-soft: rgba(224, 120, 88, 0.16);
+    --quote-bar: #3d3d44;
+    --mark-bg: rgba(240, 195, 70, 0.30);
+    --mark-active: rgba(235, 130, 50, 0.65);
+    --shadow: 0 12px 34px rgba(0, 0, 0, 0.42);
+
+    --hl-comment: #7d7d88;
+    --hl-keyword: #f08a73;
+    --hl-string: #88c999;
+    --hl-number: #79b8ff;
+    --hl-func: #c79bf0;
+    --hl-type: #e6ba75;
+    --hl-attr: #79b8ff;
+  }
+
+  html[data-theme="sepia"] {
+    --bg: #f6f1e6;
+    --bg-elevated: #ede5d4;
+    --bg-topbar: rgba(246, 241, 230, 0.88);
+    --bg-code: #eee6d6;
+    --bg-code-inline: rgba(58, 44, 28, 0.075);
+    --text: #2b241c;
+    --text-heading: #1d1711;
+    --text-muted: #766a5c;
+    --border: rgba(58, 44, 28, 0.11);
+    --border-strong: rgba(58, 44, 28, 0.20);
+    --accent: #a64124;
+    --accent-soft: rgba(166, 65, 36, 0.12);
+    --quote-bar: #cbbca4;
+    --mark-bg: rgba(232, 182, 54, 0.42);
+    --mark-active: rgba(214, 114, 40, 0.68);
+    --shadow: 0 8px 30px rgba(43, 36, 28, 0.10);
+
+    --hl-comment: #857869;
+    --hl-keyword: #9e3223;
+    --hl-string: #2f6944;
+    --hl-number: #235882;
+    --hl-func: #5e3b82;
+    --hl-type: #8e5210;
+    --hl-attr: #235882;
+  }
+
+  html[data-font="serif"] {
+    --font-body: var(--font-serif);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: var(--font-size);
+    line-height: 1.74;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    transition: background-color 0.2s ease, color 0.2s ease;
+    min-height: 100vh;
+  }
+
+  /* Thin top reading progress bar */
+  #progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 2px;
+    width: 0%;
+    background: var(--accent);
+    opacity: 0.72;
+    z-index: 200;
+    pointer-events: none;
+    transition: width 0.08s linear;
+  }
+
+  /* Subtle macOS-integrated top bar */
+  #topbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 44px;
+    padding: 0 14px 0 82px; /* room for macOS traffic lights */
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--bg-topbar);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid transparent;
+    z-index: 100;
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: border-color 0.22s ease, opacity 0.25s ease, background-color 0.2s ease;
+    -webkit-app-region: drag;
+  }
+
+  #topbar.scrolled {
+    border-bottom-color: var(--border);
+  }
+
+  #topbar.quiet .top-controls,
+  #topbar.quiet .meta-pill {
+    opacity: 0.35;
+  }
+
+  #topbar:hover .top-controls,
+  #topbar:hover .meta-pill,
+  #topbar:focus-within .top-controls {
+    opacity: 1 !important;
+  }
+
+  .top-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .doc-title {
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 0.85;
+  }
+
+  .meta-pill {
+    color: var(--text-muted);
+    font-size: 11.5px;
+    white-space: nowrap;
+    transition: opacity 0.25s ease;
+  }
+
+  .top-controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    transition: opacity 0.25s ease;
+    -webkit-app-region: no-drag;
+  }
+
+  .icon-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    height: 26px;
+    padding: 0 8px;
+    border-radius: 6px;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    transition: background-color 0.14s ease, color 0.14s ease;
+  }
+
+  .icon-btn:hover {
+    background: var(--bg-code-inline);
+    color: var(--text);
+  }
+
+  .icon-btn.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .icon-btn svg {
+    width: 14px;
+    height: 14px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .sep {
+    width: 1px;
+    height: 14px;
+    background: var(--border);
+    margin: 0 3px;
+  }
+
+  /* Theme dot switcher */
+  .theme-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0 4px;
+  }
+
+  .theme-dot {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    border: 1px solid var(--border-strong);
+    cursor: pointer;
+    padding: 0;
+    transition: transform 0.14s ease, box-shadow 0.14s ease;
+  }
+
+  .theme-dot:hover {
+    transform: scale(1.15);
+  }
+
+  .theme-dot.active {
+    box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--accent);
+  }
+
+  .theme-dot[data-set-theme="auto"] {
+    background: linear-gradient(135deg, #fcfcfa 50%, #1c1c1e 50%);
+  }
+  .theme-dot[data-set-theme="light"] {
+    background: #fcfcfa;
+  }
+  .theme-dot[data-set-theme="sepia"] {
+    background: #efe5cf;
+  }
+  .theme-dot[data-set-theme="dark"] {
+    background: #1c1c20;
+  }
+
+  /* Layout shell with optional TOC */
+  #shell {
+    display: flex;
+    min-height: 100vh;
+    padding-top: 44px;
+  }
+
+  #toc {
+    position: fixed;
+    top: 44px;
+    left: 0;
+    bottom: 0;
+    width: var(--toc-width);
+    padding: 24px 16px 32px 20px;
+    overflow-y: auto;
+    border-right: 1px solid var(--border);
+    background: var(--bg);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    transform: translateX(-100%);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+    z-index: 80;
+  }
+
+  body.toc-open #toc {
+    transform: translateX(0);
+  }
+
+  #toc-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin: 0 0 12px 6px;
+  }
+
+  #toc-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  #toc-list li {
+    margin: 1px 0;
+  }
+
+  #toc-list a {
+    display: block;
+    padding: 4px 8px;
+    border-radius: 6px;
+    color: var(--text-muted);
+    text-decoration: none;
+    line-height: 1.4;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background-color 0.12s ease, color 0.12s ease;
+  }
+
+  #toc-list a:hover {
+    color: var(--text);
+    background: var(--bg-code-inline);
+  }
+
+  #toc-list a.active {
+    color: var(--accent);
+    background: var(--accent-soft);
+    font-weight: 500;
+  }
+
+  #toc-list li.lvl-2 a { padding-left: 14px; }
+  #toc-list li.lvl-3 a { padding-left: 26px; font-size: 12.2px; }
+  #toc-list li.lvl-4 a { padding-left: 38px; font-size: 12px; }
+
+  /* Main reading column */
+  #main {
+    flex: 1;
+    width: 100%;
+    transition: padding-left 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @media (min-width: 980px) {
+    body.toc-open #main {
+      padding-left: var(--toc-width);
+    }
+  }
+
+  #article {
+    max-width: var(--content-width);
+    margin: 0 auto;
+    padding: 44px 36px 120px;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+
+  /* Editorial Markdown Typography */
+  #article > :first-child {
+    margin-top: 0;
+  }
+
+  #article h1, #article h2, #article h3, #article h4, #article h5, #article h6 {
+    color: var(--text-heading);
+    font-weight: 680;
+    line-height: 1.28;
+    letter-spacing: -0.02em;
+    scroll-margin-top: 64px;
+  }
+
+  #article h1 {
+    font-size: 2.05em;
+    margin: 0 0 0.7em;
+    padding-bottom: 0.32em;
+    border-bottom: 1px solid var(--border);
+  }
+
+  #article h2 {
+    font-size: 1.48em;
+    margin: 1.9em 0 0.65em;
+    padding-bottom: 0.22em;
+    border-bottom: 1px solid var(--border);
+  }
+
+  #article h3 {
+    font-size: 1.2em;
+    margin: 1.6em 0 0.5em;
+  }
+
+  #article h4 {
+    font-size: 1.04em;
+    margin: 1.4em 0 0.45em;
+  }
+
+  #article h5, #article h6 {
+    font-size: 0.94em;
+    margin: 1.3em 0 0.4em;
+    color: var(--text-muted);
+  }
+
+  #article p {
+    margin: 0 0 1.12em;
+  }
+
+  #article a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    text-decoration-color: rgba(184, 74, 45, 0.38);
+    transition: text-decoration-color 0.15s ease;
+  }
+
+  #article a:hover {
+    text-decoration-color: var(--accent);
+  }
+
+  #article strong {
+    color: var(--text-heading);
+    font-weight: 650;
+  }
+
+  #article hr {
+    border: none;
+    height: 1px;
+    background: var(--border);
+    margin: 2.2em 0;
+  }
+
+  #article blockquote {
+    margin: 1.4em 0;
+    padding: 0.2em 0 0.2em 1.15em;
+    border-left: 3px solid var(--quote-bar);
+    color: var(--text-muted);
+  }
+
+  #article blockquote > :last-child {
+    margin-bottom: 0;
+  }
+
+  #article ul, #article ol {
+    margin: 0 0 1.15em;
+    padding-left: 1.55em;
+  }
+
+  #article li {
+    margin: 0.3em 0;
+  }
+
+  #article li > p {
+    margin-bottom: 0.45em;
+  }
+
+  /* Task lists */
+  #article ul.task-list {
+    list-style: none;
+    padding-left: 0.2em;
+  }
+
+  #article li.task-item {
+    display: flex;
+    align-items: baseline;
+    gap: 0.55em;
+  }
+
+  #article input[type="checkbox"] {
+    accent-color: var(--accent);
+    transform: translateY(1px);
+    margin: 0 0.45em 0 0;
+    pointer-events: none;
+  }
+
+  /* Inline code */
+  #article code {
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    background: var(--bg-code-inline);
+    padding: 0.16em 0.4em;
+    border-radius: 5px;
+  }
+
+  /* Code blocks */
+  .code-wrap {
+    position: relative;
+    margin: 1.35em 0;
+  }
+
+  #article pre {
+    margin: 0;
+    padding: 16px 18px;
+    background: var(--bg-code);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow-x: auto;
+    line-height: 1.55;
+  }
+
+  #article pre code {
+    background: transparent;
+    padding: 0;
+    border-radius: 0;
+    font-size: 0.82em;
+    color: var(--text);
+  }
+
+  .code-copy {
+    position: absolute;
+    top: 9px;
+    right: 9px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-muted);
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s ease, color 0.15s ease;
+  }
+
+  .code-wrap:hover .code-copy,
+  .code-copy:focus {
+    opacity: 1;
+  }
+
+  .code-copy:hover {
+    color: var(--text);
+  }
+
+  /* Syntax highlighting classes */
+  .hljs-comment, .hljs-quote { color: var(--hl-comment); font-style: italic; }
+  .hljs-keyword, .hljs-selector-tag, .hljs-subst { color: var(--hl-keyword); }
+  .hljs-string, .hljs-doctag, .hljs-regexp { color: var(--hl-string); }
+  .hljs-number, .hljs-literal, .hljs-variable, .hljs-template-variable { color: var(--hl-number); }
+  .hljs-title, .hljs-section, .hljs-selector-id { color: var(--hl-func); }
+  .hljs-type, .hljs-class .hljs-title, .hljs-built_in { color: var(--hl-type); }
+  .hljs-attr, .hljs-attribute, .hljs-meta { color: var(--hl-attr); }
+
+  /* Tables */
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    margin: 1.4em 0;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+  }
+
+  #article table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.91em;
+    line-height: 1.5;
+  }
+
+  #article th, #article td {
+    padding: 9px 13px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  #article tr:last-child td {
+    border-bottom: none;
+  }
+
+  #article th {
+    background: var(--bg-elevated);
+    color: var(--text-heading);
+    font-weight: 600;
+    font-family: var(--font-sans);
+    font-size: 0.92em;
+  }
+
+  /* Images */
+  #article img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+    margin: 0.8em 0;
+    display: block;
+  }
+
+  /* In-page find bar */
+  #find-bar {
+    position: fixed;
+    top: 52px;
+    right: 18px;
+    display: none;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px 6px 12px;
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    z-index: 150;
+    font-family: var(--font-sans);
+    font-size: 13px;
+  }
+
+  #find-bar.open {
+    display: flex;
+  }
+
+  #find-input {
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    width: 180px;
+  }
+
+  #find-count {
+    color: var(--text-muted);
+    font-size: 11.5px;
+    min-width: 38px;
+    text-align: right;
+  }
+
+  mark.md-find-hit {
+    background: var(--mark-bg);
+    color: inherit;
+    border-radius: 2px;
+    padding: 0 1px;
+  }
+
+  mark.md-find-hit.current {
+    background: var(--mark-active);
+  }
+
+  /* Empty / Welcome state */
+  #empty-state {
+    display: none;
+    max-width: 480px;
+    margin: 14vh auto 0;
+    padding: 40px 28px;
+    text-align: center;
+    font-family: var(--font-sans);
+  }
+
+  body.is-empty #empty-state {
+    display: block;
+  }
+
+  body.is-empty #article {
+    display: none;
+  }
+
+  .empty-badge {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 20px;
+    border-radius: 14px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-serif);
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text-heading);
+  }
+
+  #empty-state h2 {
+    margin: 0 0 8px;
+    font-size: 19px;
+    font-weight: 600;
+    color: var(--text-heading);
+  }
+
+  #empty-state p {
+    margin: 0 0 22px;
+    font-size: 14px;
+    color: var(--text-muted);
+    line-height: 1.55;
+  }
+
+  .primary-btn {
+    appearance: none;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    font-weight: 500;
+    padding: 9px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: opacity 0.15s ease, transform 0.1s ease;
+  }
+
+  .primary-btn:hover {
+    opacity: 0.92;
+  }
+
+  .primary-btn:active {
+    transform: scale(0.98);
+  }
+
+  #recent-wrap {
+    margin-top: 34px;
+    text-align: left;
+    display: none;
+  }
+
+  #recent-wrap h3 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin: 0 0 8px 8px;
+  }
+
+  #recent-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  #recent-list button {
+    width: 100%;
+    text-align: left;
+    border: none;
+    background: transparent;
+    padding: 8px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-family: var(--font-sans);
+    transition: background-color 0.12s ease;
+  }
+
+  #recent-list button:hover {
+    background: var(--bg-elevated);
+  }
+
+  .recent-name {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .recent-path {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Drop overlay */
+  #drop-overlay {
+    position: fixed;
+    inset: 12px;
+    border: 2px dashed var(--accent);
+    border-radius: 14px;
+    background: var(--bg-topbar);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-sans);
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--accent);
+    z-index: 300;
+    pointer-events: none;
+  }
+
+  body.dragging #drop-overlay {
+    display: flex;
+  }
+
+  /* Print styles */
+  @media print {
+    #topbar, #toc, #progress, #find-bar, .code-copy { display: none !important; }
+    #shell { padding-top: 0; }
+    #main { padding-left: 0 !important; }
+    #article { max-width: 100%; padding: 0; }
+    body { background: #fff; color: #111; }
+  }
+</style>
+</head>
+<body class="is-empty">
+  <div id="progress"></div>
+
+  <header id="topbar">
+    <div class="top-left">
+      <button id="btn-toc" class="icon-btn" title="İçindekiler (⌘T)" aria-label="İçindekiler">
+        <svg viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="15" y2="12"/><line x1="4" y1="18" x2="18" y2="18"/></svg>
+      </button>
+      <span id="doc-title" class="doc-title">MDReader</span>
+      <span id="meta-pill" class="meta-pill"></span>
+    </div>
+
+    <div class="top-controls">
+      <button id="btn-font" class="icon-btn" title="Yazı Tipi: Sans / Serif (⌘⇧F)">Aa</button>
+      <button id="btn-dec" class="icon-btn" title="Yazıyı Küçült (⌘-)">A−</button>
+      <button id="btn-inc" class="icon-btn" title="Yazıyı Büyüt (⌘+)">A+</button>
+      <span class="sep"></span>
+      <div class="theme-dots" role="group" aria-label="Tema">
+        <button class="theme-dot" data-set-theme="auto" title="Sistem (Otomatik)"></button>
+        <button class="theme-dot" data-set-theme="light" title="Açık"></button>
+        <button class="theme-dot" data-set-theme="sepia" title="Sepya (Kağıt)"></button>
+        <button class="theme-dot" data-set-theme="dark" title="Koyu"></button>
+      </div>
+    </div>
+  </header>
+
+  <div id="find-bar">
+    <input id="find-input" type="text" placeholder="Belgede ara..." autocomplete="off" spellcheck="false" />
+    <span id="find-count"></span>
+    <button id="find-prev" class="icon-btn" title="Önceki (⇧Enter)">↑</button>
+    <button id="find-next" class="icon-btn" title="Sonraki (Enter)">↓</button>
+    <button id="find-close" class="icon-btn" title="Kapat (Esc)">✕</button>
+  </div>
+
+  <div id="shell">
+    <aside id="toc" aria-label="İçindekiler">
+      <div id="toc-title">İçindekiler</div>
+      <ul id="toc-list"></ul>
+    </aside>
+
+    <main id="main">
+      <div id="empty-state">
+        <div class="empty-badge">M</div>
+        <h2>Sade Markdown Okuyucu</h2>
+        <p>Bir <code>.md</code> dosyasını bu pencereye sürükleyip bırakın<br/>veya <strong>⌘O</strong> ile seçin.</p>
+        <button id="btn-open" class="primary-btn">Dosya Aç</button>
+        <div id="recent-wrap">
+          <h3>Son Açılanlar</h3>
+          <ul id="recent-list"></ul>
+        </div>
+      </div>
+
+      <article id="article"></article>
+    </main>
+  </div>
+
+  <div id="drop-overlay">.md dosyasını buraya bırakın</div>
+
+  <script src="marked.min.js"></script>
+  <script src="highlight.min.js"></script>
+  <script>
+  (function () {
+    const htmlEl = document.documentElement;
+    const bodyEl = document.body;
+    const articleEl = document.getElementById('article');
+    const titleEl = document.getElementById('doc-title');
+    const metaEl = document.getElementById('meta-pill');
+    const progressEl = document.getElementById('progress');
+    const topbarEl = document.getElementById('topbar');
+    const tocListEl = document.getElementById('toc-list');
+    const btnToc = document.getElementById('btn-toc');
+    const btnFont = document.getElementById('btn-font');
+
+    const findBar = document.getElementById('find-bar');
+    const findInput = document.getElementById('find-input');
+    const findCount = document.getElementById('find-count');
+
+    let currentFontSize = 17;
+    let currentBaseDir = '';
+    let findMatches = [];
+    let findIndex = -1;
+    let headingEls = [];
+
+    function postNative(action, payload) {
+      try {
+        window.webkit.messageHandlers.mdreader.postMessage({ action, payload });
+      } catch (_) {}
+    }
+
+    function applyPrefs(prefs) {
+      if (!prefs) return;
+      if (prefs.theme) {
+        htmlEl.setAttribute('data-theme', prefs.theme);
+        document.querySelectorAll('.theme-dot').forEach(dot => {
+          dot.classList.toggle('active', dot.dataset.setTheme === prefs.theme);
+        });
+      }
+      if (prefs.font) {
+        htmlEl.setAttribute('data-font', prefs.font);
+        btnFont.classList.toggle('active', prefs.font === 'serif');
+      }
+      if (typeof prefs.fontSize === 'number') {
+        currentFontSize = Math.max(13, Math.min(26, prefs.fontSize));
+        htmlEl.style.setProperty('--font-size', currentFontSize + 'px');
+      }
+    }
+
+    function setTheme(theme) {
+      applyPrefs({ theme });
+      postNative('setTheme', theme);
+    }
+
+    function toggleFont() {
+      const next = htmlEl.getAttribute('data-font') === 'serif' ? 'sans' : 'serif';
+      applyPrefs({ font: next });
+      postNative('setFont', next);
+    }
+
+    function adjustFontSize(delta) {
+      const next = delta === 0 ? 17 : Math.max(13, Math.min(26, currentFontSize + delta));
+      applyPrefs({ fontSize: next });
+      postNative('setFontSize', next);
+    }
+
+    function toggleTOC(force) {
+      const next = typeof force === 'boolean' ? force : !bodyEl.classList.contains('toc-open');
+      bodyEl.classList.toggle('toc-open', next);
+      btnToc.classList.toggle('active', next);
+    }
+
+    function resolveRelativePath(href) {
+      if (!href || !currentBaseDir) return href;
+      if (/^(https?:|mailto:|tel:|data:|file:|#|\/)/i.test(href)) {
+        if (href.startsWith('/')) return 'file://' + encodeURI(href);
+        return href;
+      }
+      const cleanBase = currentBaseDir.endsWith('/') ? currentBaseDir : currentBaseDir + '/';
+      try {
+        return new URL(href, 'file://' + encodeURI(cleanBase)).href;
+      } catch (_) {
+        return href;
+      }
+    }
+
+    function slugify(text, used) {
+      let base = text.toLowerCase()
+        .replace(/<[^>]*>/g, '')
+        .replace(/[^\p{L}\p{N}\s-]/gu, '')
+        .trim()
+        .replace(/\s+/g, '-') || 'bolum';
+      let slug = base;
+      let i = 2;
+      while (used.has(slug)) {
+        slug = base + '-' + i++;
+      }
+      used.add(slug);
+      return slug;
+    }
+
+    function renderMarkdown(markdown, meta, preserveScroll) {
+      const prevScrollY = window.scrollY;
+      clearFindHighlights();
+
+      currentBaseDir = (meta && meta.baseDir) || '';
+      const fileName = (meta && meta.fileName) || 'MDReader';
+      titleEl.textContent = fileName;
+      document.title = fileName;
+
+      bodyEl.classList.remove('is-empty');
+
+      // Word count & reading time (~220 wpm)
+      const words = (markdown.replace(/```[\s\S]*?```/g, ' ').match(/\S+/g) || []).length;
+      const mins = Math.max(1, Math.round(words / 220));
+      metaEl.textContent = `${words.toLocaleString('tr-TR')} kelime · ~${mins} dk`;
+
+      // Configure marked
+      const renderer = new marked.Renderer();
+      marked.setOptions({
+        gfm: true,
+        breaks: false,
+        renderer
+      });
+
+      articleEl.innerHTML = marked.parse(markdown);
+
+      // Post-process images (resolve relative paths to local file://)
+      articleEl.querySelectorAll('img').forEach(img => {
+        const rawSrc = img.getAttribute('src');
+        if (rawSrc) {
+          img.setAttribute('src', resolveRelativePath(rawSrc));
+        }
+      });
+
+      // Post-process tables (wrap for clean horizontal scrolling)
+      articleEl.querySelectorAll('table').forEach(tbl => {
+        if (tbl.parentElement && tbl.parentElement.classList.contains('table-wrap')) return;
+        const wrap = document.createElement('div');
+        wrap.className = 'table-wrap';
+        tbl.parentNode.insertBefore(wrap, tbl);
+        wrap.appendChild(tbl);
+      });
+
+      // Post-process task lists
+      articleEl.querySelectorAll('li > input[type="checkbox"]').forEach(cb => {
+        const li = cb.parentElement;
+        if (li && li.parentElement) {
+          li.parentElement.classList.add('task-list');
+        }
+      });
+
+      // Post-process code blocks (syntax highlight + copy button)
+      articleEl.querySelectorAll('pre > code').forEach(codeEl => {
+        try {
+          if (window.hljs) {
+            hljs.highlightElement(codeEl);
+          }
+        } catch (_) {}
+        const pre = codeEl.parentElement;
+        if (!pre.parentElement || !pre.parentElement.classList.contains('code-wrap')) {
+          const wrap = document.createElement('div');
+          wrap.className = 'code-wrap';
+          pre.parentNode.insertBefore(wrap, pre);
+          wrap.appendChild(pre);
+
+          const copyBtn = document.createElement('button');
+          copyBtn.className = 'code-copy';
+          copyBtn.textContent = 'Kopyala';
+          copyBtn.addEventListener('click', () => {
+            postNative('copyText', codeEl.innerText);
+            copyBtn.textContent = 'Kopyalandı';
+            setTimeout(() => { copyBtn.textContent = 'Kopyala'; }, 1400);
+          });
+          wrap.appendChild(copyBtn);
+        }
+      });
+
+      // Build TOC & heading anchors
+      const usedSlugs = new Set();
+      tocListEl.innerHTML = '';
+      headingEls = Array.from(articleEl.querySelectorAll('h1, h2, h3, h4'));
+      headingEls.forEach(h => {
+        const id = slugify(h.textContent || '', usedSlugs);
+        h.id = id;
+        const lvl = parseInt(h.tagName.slice(1), 10);
+        const li = document.createElement('li');
+        li.className = 'lvl-' + lvl;
+        const a = document.createElement('a');
+        a.href = '#' + id;
+        a.textContent = h.textContent || '';
+        a.addEventListener('click', (e) => {
+          e.preventDefault();
+          h.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        li.appendChild(a);
+        tocListEl.appendChild(li);
+      });
+
+      btnToc.style.display = headingEls.length > 0 ? 'inline-flex' : 'none';
+      if (headingEls.length === 0) {
+        toggleTOC(false);
+      }
+
+      // Intercept links
+      articleEl.querySelectorAll('a').forEach(a => {
+        a.addEventListener('click', (e) => {
+          const href = a.getAttribute('href') || '';
+          if (!href) return;
+          if (href.startsWith('#')) {
+            e.preventDefault();
+            const target = document.getElementById(decodeURIComponent(href.slice(1)));
+            if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            return;
+          }
+          e.preventDefault();
+          if (/^(https?:|mailto:)/i.test(href)) {
+            postNative('openExternal', href);
+          } else {
+            postNative('openRelative', { href, baseDir: currentBaseDir });
+          }
+        });
+      });
+
+      if (preserveScroll) {
+        window.scrollTo(0, prevScrollY);
+      } else {
+        window.scrollTo(0, 0);
+      }
+      updateScrollState();
+    }
+
+    function renderRecents(items) {
+      const wrap = document.getElementById('recent-wrap');
+      const list = document.getElementById('recent-list');
+      list.innerHTML = '';
+      if (!items || !items.length) {
+        wrap.style.display = 'none';
+        return;
+      }
+      wrap.style.display = 'block';
+      items.forEach(item => {
+        const li = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.innerHTML = `<span class="recent-name"></span><span class="recent-path"></span>`;
+        btn.querySelector('.recent-name').textContent = item.name;
+        btn.querySelector('.recent-path').textContent = item.displayPath;
+        btn.addEventListener('click', () => postNative('openPath', item.path));
+        li.appendChild(btn);
+        list.appendChild(li);
+      });
+    }
+
+    // Scroll progress & quiet topbar & active TOC heading
+    function updateScrollState() {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+      progressEl.style.width = pct + '%';
+      topbarEl.classList.toggle('scrolled', scrollTop > 14);
+      topbarEl.classList.toggle('quiet', scrollTop > 120);
+
+      if (headingEls.length > 0 && bodyEl.classList.contains('toc-open')) {
+        let activeId = headingEls[0].id;
+        for (const h of headingEls) {
+          if (h.getBoundingClientRect().top <= 96) {
+            activeId = h.id;
+          } else {
+            break;
+          }
+        }
+        tocListEl.querySelectorAll('a').forEach(a => {
+          a.classList.toggle('active', a.getAttribute('href') === '#' + activeId);
+        });
+      }
+    }
+
+    window.addEventListener('scroll', updateScrollState, { passive: true });
+    window.addEventListener('resize', updateScrollState, { passive: true });
+
+    // In-page Find
+    function clearFindHighlights() {
+      articleEl.querySelectorAll('mark.md-find-hit').forEach(m => {
+        const parent = m.parentNode;
+        if (parent) {
+          parent.replaceChild(document.createTextNode(m.textContent), m);
+          parent.normalize();
+        }
+      });
+      findMatches = [];
+      findIndex = -1;
+      findCount.textContent = '';
+    }
+
+    function runFind(query) {
+      clearFindHighlights();
+      const q = (query || '').trim();
+      if (!q) return;
+
+      const lowerQ = q.toLowerCase();
+      const walker = document.createTreeWalker(articleEl, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+          if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+          const p = node.parentElement;
+          if (p && (p.tagName === 'SCRIPT' || p.tagName === 'STYLE' || p.classList.contains('code-copy'))) {
+            return NodeFilter.FILTER_REJECT;
+          }
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+
+      const nodes = [];
+      let n;
+      while ((n = walker.nextNode())) nodes.push(n);
+
+      nodes.forEach(textNode => {
+        const text = textNode.nodeValue;
+        const lowerText = text.toLowerCase();
+        let idx = lowerText.indexOf(lowerQ);
+        if (idx === -1) return;
+
+        const frag = document.createDocumentFragment();
+        let last = 0;
+        while (idx !== -1) {
+          if (idx > last) frag.appendChild(document.createTextNode(text.slice(last, idx)));
+          const mark = document.createElement('mark');
+          mark.className = 'md-find-hit';
+          mark.textContent = text.slice(idx, idx + q.length);
+          frag.appendChild(mark);
+          findMatches.push(mark);
+          last = idx + q.length;
+          idx = lowerText.indexOf(lowerQ, last);
+        }
+        if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+        textNode.parentNode.replaceChild(frag, textNode);
+      });
+
+      if (findMatches.length > 0) {
+        jumpToMatch(0);
+      } else {
+        findCount.textContent = '0/0';
+      }
+    }
+
+    function jumpToMatch(index) {
+      if (!findMatches.length) return;
+      if (findIndex >= 0 && findMatches[findIndex]) {
+        findMatches[findIndex].classList.remove('current');
+      }
+      findIndex = (index + findMatches.length) % findMatches.length;
+      const cur = findMatches[findIndex];
+      cur.classList.add('current');
+      cur.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      findCount.textContent = `${findIndex + 1}/${findMatches.length}`;
+    }
+
+    function openFind() {
+      findBar.classList.add('open');
+      findInput.focus();
+      findInput.select();
+    }
+
+    function closeFind() {
+      findBar.classList.remove('open');
+      clearFindHighlights();
+    }
+
+    findInput.addEventListener('input', () => runFind(findInput.value));
+    findInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        jumpToMatch(e.shiftKey ? findIndex - 1 : findIndex + 1);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        closeFind();
+      }
+    });
+    document.getElementById('find-next').addEventListener('click', () => jumpToMatch(findIndex + 1));
+    document.getElementById('find-prev').addEventListener('click', () => jumpToMatch(findIndex - 1));
+    document.getElementById('find-close').addEventListener('click', closeFind);
+
+    // Controls wiring
+    btnToc.addEventListener('click', () => toggleTOC());
+    btnFont.addEventListener('click', toggleFont);
+    document.getElementById('btn-inc').addEventListener('click', () => adjustFontSize(1));
+    document.getElementById('btn-dec').addEventListener('click', () => adjustFontSize(-1));
+    document.getElementById('btn-open').addEventListener('click', () => postNative('openDialog', null));
+    document.querySelectorAll('.theme-dot').forEach(dot => {
+      dot.addEventListener('click', () => setTheme(dot.dataset.setTheme));
+    });
+
+    // Native macOS window drag & double-click zoom on topbar
+    topbarEl.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      if (e.target.closest('button, .top-controls, #btn-toc')) return;
+      if (e.detail === 2) {
+        postNative('zoomWindow', null);
+      } else {
+        postNative('startDrag', null);
+      }
+    });
+
+    // Keyboard shortcuts fallback inside WebView
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && findBar.classList.contains('open')) {
+        closeFind();
+      }
+    });
+
+    // Public API invoked by Swift
+    window.MDReader = {
+      render: renderMarkdown,
+      applyPrefs,
+      renderRecents,
+      toggleTOC,
+      toggleFont,
+      adjustFontSize,
+      setTheme,
+      openFind,
+      setDragging(isDragging) {
+        bodyEl.classList.toggle('dragging', !!isDragging);
+      }
+    };
+
+    postNative('ready', null);
+  })();
+  </script>
+</body>
+</html>

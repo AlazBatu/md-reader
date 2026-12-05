@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="#FAF6EE" stroke="#171614" stroke-opacity="0.14" stroke-width="1.5"/>
+  <path d="M42 4h9v18l-4.5-3.2L42 22V4z" fill="#B84427"/>
+  <text x="15" y="42" font-family="Georgia, serif" font-size="30" font-weight="700" fill="#171614">M</text>
+  <rect x="15" y="48" width="34" height="2.4" rx="1.2" fill="#171614" fill-opacity="0.22"/>
+  <rect x="15" y="53" width="24" height="2.4" rx="1.2" fill="#171614" fill-opacity="0.16"/>
+</svg>
