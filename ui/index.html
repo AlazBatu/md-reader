@@ -471,6 +471,29 @@
   .code-wrap:hover .code-copy, .code-copy:focus { opacity: 1; }
   .code-copy:hover { color: var(--text); }
 
+  .mermaid-wrap {
+    position: relative;
+    margin: 1.5em 0;
+    padding: 20px 18px;
+    background: var(--bg-code);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow-x: auto;
+    text-align: center;
+  }
+
+  .mermaid-wrap svg {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+  }
+
+  .mermaid-wrap:hover .code-copy, .mermaid-wrap .code-copy:focus { opacity: 1; }
+  .mermaid-wrap.mermaid-error { text-align: left; padding: 14px 16px; }
+  .mermaid-error-msg { font-family: var(--font-sans); font-size: 12px; font-weight: 500; color: var(--accent); margin-bottom: 8px; }
+  .mermaid-wrap.mermaid-error pre { margin: 0; padding: 0; border: none; background: transparent; }
+
   .hljs-comment, .hljs-quote { color: var(--hl-comment); font-style: italic; }
   .hljs-keyword, .hljs-selector-tag, .hljs-subst { color: var(--hl-keyword); }
   .hljs-string, .hljs-doctag, .hljs-regexp { color: var(--hl-string); }
@@ -671,6 +694,7 @@
 
   <script src="marked.min.js"></script>
   <script src="highlight.min.js"></script>
+  <script src="mermaid.min.js"></script>
   <script>
   (async function () {
     const tauri = window.__TAURI__;
@@ -700,6 +724,100 @@
     let findIndex = -1;
     let headingEls = [];
     let isMac = false;
+    let mermaidRenderGen = 0;
+    let lastMermaidTheme = null;
+
+    function getResolvedTheme() {
+      const pref = htmlEl.getAttribute('data-theme') || 'auto';
+      if (pref === 'auto') {
+        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      return pref;
+    }
+
+    function mermaidConfigForTheme(resolved) {
+      const isDark = resolved === 'dark';
+      const isSepia = resolved === 'sepia';
+      return {
+        startOnLoad: false,
+        securityLevel: 'strict',
+        theme: isDark ? 'dark' : 'base',
+        themeVariables: isDark ? {
+          background: 'transparent',
+          primaryColor: '#2a2a30',
+          primaryTextColor: '#f5f4f0',
+          primaryBorderColor: '#4e4e58',
+          lineColor: '#8e8e96',
+          secondaryColor: '#202024',
+          tertiaryColor: '#1f1f23',
+          fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif'
+        } : isSepia ? {
+          background: 'transparent',
+          primaryColor: '#efe5d1',
+          primaryTextColor: '#2b241c',
+          primaryBorderColor: '#cbbca4',
+          lineColor: '#766a5c',
+          secondaryColor: '#f6f1e6',
+          tertiaryColor: '#e6d9bf',
+          fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif'
+        } : {
+          background: 'transparent',
+          primaryColor: '#f4f3ee',
+          primaryTextColor: '#1c1c1e',
+          primaryBorderColor: '#cfcdc4',
+          lineColor: '#6e6e73',
+          secondaryColor: '#fcfcfa',
+          tertiaryColor: '#ebe9e1',
+          fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif'
+        }
+      };
+    }
+
+    async function renderMermaidBlocks() {
+      if (!window.mermaid) return;
+      const blocks = Array.from(articleEl.querySelectorAll('.mermaid-wrap'));
+      if (!blocks.length) return;
+
+      const resolved = getResolvedTheme();
+      lastMermaidTheme = resolved;
+      const gen = ++mermaidRenderGen;
+
+      try {
+        mermaid.initialize(mermaidConfigForTheme(resolved));
+      } catch (_) {}
+
+      for (let i = 0; i < blocks.length; i++) {
+        if (gen !== mermaidRenderGen) return;
+        const wrap = blocks[i];
+        const source = wrap.dataset.mermaidSrc || '';
+        const target = wrap.querySelector('.mermaid-diagram');
+        if (!target) continue;
+
+        const id = `mdreader-mmd-${gen}-${i}`;
+        try {
+          const { svg } = await mermaid.render(id, source);
+          if (gen !== mermaidRenderGen) return;
+          wrap.classList.remove('mermaid-error');
+          target.innerHTML = svg;
+        } catch (err) {
+          const stray = document.getElementById('d' + id);
+          if (stray) stray.remove();
+          if (gen !== mermaidRenderGen) return;
+          wrap.classList.add('mermaid-error');
+          target.innerHTML = '';
+          const msg = document.createElement('div');
+          msg.className = 'mermaid-error-msg';
+          msg.textContent = 'Mermaid render error: ' + (err && err.message ? String(err.message).split('\n')[0] : 'syntax error');
+          const pre = document.createElement('pre');
+          const code = document.createElement('code');
+          code.textContent = source;
+          pre.appendChild(code);
+          target.appendChild(msg);
+          target.appendChild(pre);
+        }
+      }
+      updateScrollState();
+    }
 
     function applyPrefs(prefs) {
       if (!prefs) return;
@@ -716,6 +834,9 @@
       if (typeof prefs.fontSize === 'number') {
         currentFontSize = Math.max(13, Math.min(26, prefs.fontSize));
         htmlEl.style.setProperty('--font-size', currentFontSize + 'px');
+      }
+      if (prefs.theme && lastMermaidTheme !== null && getResolvedTheme() !== lastMermaidTheme) {
+        renderMermaidBlocks();
       }
     }
 
@@ -827,9 +948,35 @@
         }
       });
 
+      let hasMermaid = false;
       articleEl.querySelectorAll('pre > code').forEach(codeEl => {
-        try { if (window.hljs) hljs.highlightElement(codeEl); } catch (_) {}
         const pre = codeEl.parentElement;
+        if (/(?:^|\s)language-mermaid(?:\s|$)/i.test(codeEl.className)) {
+          hasMermaid = true;
+          const rawSource = (codeEl.textContent || '').replace(/\n$/, '');
+          const wrap = document.createElement('div');
+          wrap.className = 'mermaid-wrap';
+          wrap.dataset.mermaidSrc = rawSource;
+
+          const diagramEl = document.createElement('div');
+          diagramEl.className = 'mermaid-diagram';
+          wrap.appendChild(diagramEl);
+
+          const copyBtn = document.createElement('button');
+          copyBtn.className = 'code-copy';
+          copyBtn.textContent = 'Copy';
+          copyBtn.addEventListener('click', async () => {
+            try { await navigator.clipboard.writeText(rawSource); } catch (_) {}
+            copyBtn.textContent = 'Copied';
+            setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1400);
+          });
+          wrap.appendChild(copyBtn);
+
+          pre.parentNode.replaceChild(wrap, pre);
+          return;
+        }
+
+        try { if (window.hljs) hljs.highlightElement(codeEl); } catch (_) {}
         if (!pre.parentElement || !pre.parentElement.classList.contains('code-wrap')) {
           const wrap = document.createElement('div');
           wrap.className = 'code-wrap';
@@ -847,6 +994,10 @@
           wrap.appendChild(copyBtn);
         }
       });
+
+      if (hasMermaid) {
+        renderMermaidBlocks();
+      }
 
       const usedSlugs = new Set();
       tocListEl.innerHTML = '';
@@ -946,6 +1097,11 @@
 
     window.addEventListener('scroll', updateScrollState, { passive: true });
     window.addEventListener('resize', updateScrollState, { passive: true });
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+      if ((htmlEl.getAttribute('data-theme') || 'auto') === 'auto') {
+        renderMermaidBlocks();
+      }
+    });
 
     // In-page Find
     function clearFindHighlights() {
@@ -971,7 +1127,7 @@
         acceptNode(node) {
           if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
           const p = node.parentElement;
-          if (p && (p.tagName === 'SCRIPT' || p.tagName === 'STYLE' || p.classList.contains('code-copy'))) {
+          if (p && (p.tagName === 'SCRIPT' || p.tagName === 'STYLE' || p.classList.contains('code-copy') || p.closest('.mermaid-wrap'))) {
             return NodeFilter.FILTER_REJECT;
           }
           return NodeFilter.FILTER_ACCEPT;

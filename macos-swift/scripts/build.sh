@@ -23,6 +23,7 @@ cp "$ROOT/resources/Info.plist" "$CONTENTS/Info.plist"
 cp "$ROOT/resources/reader.html" "$CONTENTS/Resources/"
 cp "$ROOT/resources/marked.min.js" "$CONTENTS/Resources/"
 cp "$ROOT/resources/highlight.min.js" "$CONTENTS/Resources/"
+cp "$ROOT/resources/mermaid.min.js" "$CONTENTS/Resources/"
 cp "$ROOT/resources/AppIcon.icns" "$CONTENTS/Resources/"
 
 # Ad-hoc sign so macOS LaunchServices & Gatekeeper treat bundle cleanly

@@ -580,6 +580,19 @@
   .hljs-number, .hljs-literal { color: #1d5b8c; }
   .app-frame[data-theme="dark"] .hljs-number, .app-frame[data-theme="dark"] .hljs-literal { color: #79b8ff; }
 
+  .mermaid-wrap {
+    margin: 1.4em 0;
+    padding: 18px 16px;
+    background: var(--r-code);
+    border: 1px solid var(--r-border);
+    border-radius: 10px;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid-wrap svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+  .mermaid-wrap.mermaid-error { text-align: left; }
+  .mermaid-error-msg { font-family: var(--font-ui); font-size: 12px; font-weight: 600; color: var(--r-accent); margin-bottom: 6px; }
+
   /* Numbered Editorial Features */
   .section {
     padding: 68px 0;
@@ -933,6 +946,7 @@
 
   <script src="marked.min.js"></script>
   <script src="highlight.min.js"></script>
+  <script src="mermaid.min.js"></script>
   <script>
   (function () {
     // OS-aware primary download label
@@ -1003,6 +1017,17 @@ Good reading tools disappear. You shouldn't notice the window chrome, a sidebar 
 - [x] GitHub Actions multi-OS release pipeline
 - [x] Interactive GitHub Pages showcase
 
+## Live Flowchart (Mermaid)
+
+\`\`\`mermaid
+flowchart TD
+    A[Open .md file] --> B{Code block?}
+    B -->|mermaid| C[Render offline SVG]
+    B -->|other| D[Syntax highlight]
+    C --> E[Re-theme on Light / Sepia / Dark]
+    D --> E
+\`\`\`
+
 ## Watcher Architecture
 
 \`\`\`rust
@@ -1021,6 +1046,74 @@ watcher.watch(&parent, RecursiveMode::NonRecursive)?;
     const tocBtn = document.getElementById('demo-toc-btn');
     const fontBtn = document.getElementById('demo-font-btn');
     let fontSize = 16;
+    let mermaidRenderGen = 0;
+
+    function mermaidConfigForTheme(resolved) {
+      const isDark = resolved === 'dark';
+      const isSepia = resolved === 'sepia';
+      return {
+        startOnLoad: false,
+        securityLevel: 'strict',
+        theme: isDark ? 'dark' : 'base',
+        themeVariables: isDark ? {
+          background: 'transparent',
+          primaryColor: '#2a2a30',
+          primaryTextColor: '#f5f4f0',
+          primaryBorderColor: '#4e4e58',
+          lineColor: '#8e8e96',
+          secondaryColor: '#202024',
+          tertiaryColor: '#1f1f23',
+          fontFamily: '"Plus Jakarta Sans", -apple-system, sans-serif'
+        } : isSepia ? {
+          background: 'transparent',
+          primaryColor: '#efe5d1',
+          primaryTextColor: '#2b241c',
+          primaryBorderColor: '#cbbca4',
+          lineColor: '#766a5c',
+          secondaryColor: '#f6f1e6',
+          tertiaryColor: '#e6d9bf',
+          fontFamily: '"Plus Jakarta Sans", -apple-system, sans-serif'
+        } : {
+          background: 'transparent',
+          primaryColor: '#f4f3ee',
+          primaryTextColor: '#1c1c1e',
+          primaryBorderColor: '#cfcdc4',
+          lineColor: '#6e6e73',
+          secondaryColor: '#fcfcfa',
+          tertiaryColor: '#ebe9e1',
+          fontFamily: '"Plus Jakarta Sans", -apple-system, sans-serif'
+        }
+      };
+    }
+
+    async function renderDemoMermaid() {
+      if (!window.mermaid) return;
+      const blocks = Array.from(article.querySelectorAll('.mermaid-wrap'));
+      if (!blocks.length) return;
+      const gen = ++mermaidRenderGen;
+      try { mermaid.initialize(mermaidConfigForTheme(frame.dataset.theme || 'light')); } catch (_) {}
+      for (let i = 0; i < blocks.length; i++) {
+        if (gen !== mermaidRenderGen) return;
+        const wrap = blocks[i];
+        const source = wrap.dataset.mermaidSrc || '';
+        const target = wrap.querySelector('.mermaid-diagram');
+        if (!target) continue;
+        const id = `demo-mmd-${gen}-${i}`;
+        try {
+          const { svg } = await mermaid.render(id, source);
+          if (gen !== mermaidRenderGen) return;
+          wrap.classList.remove('mermaid-error');
+          target.innerHTML = svg;
+        } catch (err) {
+          const stray = document.getElementById('d' + id);
+          if (stray) stray.remove();
+          if (gen !== mermaidRenderGen) return;
+          wrap.classList.add('mermaid-error');
+          target.innerHTML = `<div class="mermaid-error-msg">Mermaid render error</div><pre><code></code></pre>`;
+          target.querySelector('code').textContent = source;
+        }
+      }
+    }
 
     function renderSample(name, md) {
       fnEl.textContent = name;
@@ -1030,9 +1123,23 @@ watcher.watch(&parent, RecursiveMode::NonRecursive)?;
 
       marked.setOptions({ gfm: true, breaks: false });
       article.innerHTML = marked.parse(md);
+      let hasMermaid = false;
       article.querySelectorAll('pre > code').forEach(el => {
+        if (/(?:^|\s)language-mermaid(?:\s|$)/i.test(el.className)) {
+          hasMermaid = true;
+          const rawSource = (el.textContent || '').replace(/\n$/, '');
+          const wrap = document.createElement('div');
+          wrap.className = 'mermaid-wrap';
+          wrap.dataset.mermaidSrc = rawSource;
+          const diag = document.createElement('div');
+          diag.className = 'mermaid-diagram';
+          wrap.appendChild(diag);
+          el.parentElement.parentNode.replaceChild(wrap, el.parentElement);
+          return;
+        }
         try { if (window.hljs) hljs.highlightElement(el); } catch (_) {}
       });
+      if (hasMermaid) renderDemoMermaid();
 
       tocList.innerHTML = '';
       article.querySelectorAll('h1, h2, h3').forEach((h, i) => {
@@ -1086,6 +1193,7 @@ watcher.watch(&parent, RecursiveMode::NonRecursive)?;
       dot.addEventListener('click', () => {
         frame.dataset.theme = dot.dataset.t;
         document.querySelectorAll('.r-dot').forEach(d => d.classList.toggle('active', d === dot));
+        renderDemoMermaid();
       });
     });
 
