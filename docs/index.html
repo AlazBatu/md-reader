@@ -610,6 +610,33 @@
   .mermaid-wrap svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
   .mermaid-wrap.mermaid-error { text-align: left; }
   .mermaid-error-msg { font-family: var(--font-ui); font-size: 12px; font-weight: 600; color: var(--r-accent); margin-bottom: 6px; }
+  .r-callout {
+    margin: 1.2em 0;
+    padding: 11px 15px;
+    border-radius: 9px;
+    border: 1px solid var(--r-border);
+    border-left: 4px solid #2f74c0;
+    background: var(--r-elevated);
+  }
+  .r-callout > :last-child { margin-bottom: 0; }
+  .r-callout-title {
+    font-family: var(--font-ui);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+    color: #2f74c0;
+  }
+  .r-callout-tip { border-left-color: #2d8a5b; }
+  .r-callout-tip .r-callout-title { color: #2d8a5b; }
+  .r-callout-important { border-left-color: #7c4dbd; }
+  .r-callout-important .r-callout-title { color: #7c4dbd; }
+  .r-callout-warning { border-left-color: #c27c1a; }
+  .r-callout-warning .r-callout-title { color: #c27c1a; }
+  .r-callout-caution { border-left-color: #c43c35; }
+  .r-callout-caution .r-callout-title { color: #c43c35; }
+  .r-callout p { color: var(--r-text); }
 
   /* Numbered Editorial Features */
   .section {
@@ -1141,6 +1168,23 @@ watcher.watch(&parent, RecursiveMode::NonRecursive)?;
 
       marked.setOptions({ gfm: true, breaks: false });
       article.innerHTML = marked.parse(md);
+      article.querySelectorAll('blockquote').forEach(bq => {
+        const firstP = bq.querySelector(':scope > p');
+        if (!firstP) return;
+        const m = firstP.innerHTML.match(/^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\](?:<br\s*\/?>|\r?\n|\s)*/i);
+        if (!m) return;
+        const kind = m[1].toLowerCase();
+        firstP.innerHTML = firstP.innerHTML.slice(m[0].length);
+        if (!firstP.textContent.trim() && !firstP.querySelector('*')) firstP.remove();
+        const wrap = document.createElement('div');
+        wrap.className = `r-callout r-callout-${kind}`;
+        const title = document.createElement('div');
+        title.className = 'r-callout-title';
+        title.textContent = kind.toUpperCase();
+        wrap.appendChild(title);
+        while (bq.firstChild) wrap.appendChild(bq.firstChild);
+        bq.parentNode.replaceChild(wrap, bq);
+      });
       article.querySelectorAll('table').forEach(tbl => {
         if (tbl.parentElement && tbl.parentElement.classList.contains('r-table-wrap')) return;
         const wrap = document.createElement('div');
@@ -1167,21 +1211,40 @@ watcher.watch(&parent, RecursiveMode::NonRecursive)?;
       if (hasMermaid) renderDemoMermaid();
 
       tocList.innerHTML = '';
-      article.querySelectorAll('h1, h2, h3').forEach((h, i) => {
-        const id = 'demo-h-' + i;
-        h.id = id;
-        const lvl = h.tagName.slice(1);
-        const li = document.createElement('li');
-        li.className = 'l' + lvl;
-        const a = document.createElement('a');
-        a.href = '#' + id;
-        a.textContent = h.textContent;
+      const usedDemoSlugs = new Set();
+      const normDemo = s => (s || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}\s_-]/gu, '').trim().replace(/[\s_-]+/g, '-');
+      article.querySelectorAll('h1, h2, h3, h4, h5, h6').forEach(h => {
+        const raw = (h.textContent || '').toLowerCase().replace(/<[^>]*>/g, '').replace(/[^\p{L}\p{N}\s_-]/gu, '').trim().replace(/ /g, '-') || 'section';
+        let slug = raw;
+        let idx = 1;
+        while (usedDemoSlugs.has(slug)) slug = raw + '-' + idx++;
+        usedDemoSlugs.add(slug);
+        h.id = slug;
+        const lvl = parseInt(h.tagName.slice(1), 10);
+        if (lvl <= 3) {
+          const li = document.createElement('li');
+          li.className = 'l' + lvl;
+          const a = document.createElement('a');
+          a.href = '#' + slug;
+          a.textContent = h.textContent;
+          a.addEventListener('click', (e) => {
+            e.preventDefault();
+            h.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+          li.appendChild(a);
+          tocList.appendChild(li);
+        }
+      });
+      article.querySelectorAll('a[href^="#"]').forEach(a => {
         a.addEventListener('click', (e) => {
-          e.preventDefault();
-          h.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          const key = decodeURIComponent((a.getAttribute('href') || '').slice(1));
+          const target = article.querySelector(`[id="${CSS.escape(key)}"]`)
+            || Array.from(article.querySelectorAll('h1,h2,h3,h4,h5,h6')).find(h => normDemo(h.id) === normDemo(key));
+          if (target) {
+            e.preventDefault();
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
         });
-        li.appendChild(a);
-        tocList.appendChild(li);
       });
     }
 
